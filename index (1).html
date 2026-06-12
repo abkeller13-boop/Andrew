@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Gauntlet</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Gauntlet">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0A0A0A;
+    --surface: #141414;
+    --surface2: #1E1E1E;
+    --border: #2A2A2A;
+    --push: #FF4422;
+    --pull: #3B82F6;
+    --legs: #22C55E;
+    --text: #F0F0F0;
+    --muted: #666;
+    --muted2: #444;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .nav {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 1rem 0.5rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .nav-btn.active { color: var(--text); border-bottom-color: var(--push); }
+  .nav-btn[data-view="history"].active { border-bottom-color: var(--pull); }
+
+  .view { display: none; padding: 1.5rem 1rem 5rem; max-width: 680px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  .masthead { margin-bottom: 2rem; }
+  .masthead-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.3rem; }
+  .masthead-title { font-family: 'Bebas Neue', sans-serif; font-size: 64px; line-height: 0.9; letter-spacing: 0.02em; color: var(--text); }
+  .masthead-title span { color: var(--push); }
+  .masthead-sub { font-size: 13px; color: var(--muted); margin-top: 0.6rem; }
+
+  .disclaimer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--push);
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #999;
+    margin-bottom: 1.5rem;
+  }
+  .disclaimer strong { color: var(--text); }
+
+  .day-tabs { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .day-tab {
+    flex: 1; padding: 0.65rem 0.5rem;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 0.05em;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .day-tab:hover { border-color: var(--muted2); color: var(--text); }
+  .day-tab.active-push { background: var(--push); border-color: var(--push); color: #fff; }
+  .day-tab.active-pull { background: var(--pull); border-color: var(--pull); color: #fff; }
+  .day-tab.active-legs { background: var(--legs); border-color: var(--legs); color: #fff; }
+
+  .day-panel { display: none; }
+  .day-panel.active { display: block; }
+  .day-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);
+  }
+  .day-name { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 0.04em; }
+  .day-name.push { color: var(--push); }
+  .day-name.pull { color: var(--pull); }
+  .day-name.legs { color: var(--legs); }
+  .day-progress { font-size: 12px; color: var(--muted); }
+
+  .prog-track { height: 2px; background: var(--border); border-radius: 2px; margin-bottom: 1.25rem; overflow: hidden; }
+  .prog-fill { height: 2px; border-radius: 2px; width: 0%; transition: width 0.4s ease; }
+  .push .prog-fill { background: var(--push); }
+  .pull .prog-fill { background: var(--pull); }
+  .legs .prog-fill { background: var(--legs); }
+
+  .exercise-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 8px;
+    transition: border-color 0.15s, background 0.2s;
+  }
+  .exercise-card.done { opacity: 0.5; border-color: #1a3a1a; background: #0d1f0d; }
+
+  .card-top {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 10px;
+    align-items: start;
+  }
+  .ex-num {
+    width: 32px; height: 32px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 16px; flex-shrink: 0; margin-top: 2px;
+  }
+  .push-num { background: rgba(255,68,34,0.15); color: var(--push); }
+  .pull-num { background: rgba(59,130,246,0.15); color: var(--pull); }
+  .legs-num { background: rgba(34,197,94,0.15); color: var(--legs); }
+
+  .ex-body { min-width: 0; }
+  .ex-muscle { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+  .ex-name { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .ex-note { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 8px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  .card-actions {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
+  .weight-label { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .weight-input-wrap { display: flex; align-items: center; gap: 6px; flex: 1; }
+  .weight-input {
+    width: 80px; padding: 7px 10px;
+    border: 1px solid var(--border); border-radius: 7px;
+    font-size: 15px; font-weight: 700; color: var(--text);
+    background: var(--surface2); text-align: center;
+    font-family: 'Inter', sans-serif;
+    -moz-appearance: textfield;
+  }
+  .weight-input::-webkit-outer-spin-button,
+  .weight-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .weight-input:focus { outline: none; border-color: var(--push); }
+  .weight-unit-lbl { font-size: 12px; color: var(--muted); }
+
+  .log-btn {
+    margin-left: auto;
+    padding: 7px 14px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--muted);
+    font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .log-btn:hover { background: var(--push); border-color: var(--push); color: #fff; }
+  .log-btn.logged { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.3); color: var(--legs); }
+
+  .last-logged { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .last-logged span { color: #555; }
+  .last-logged strong { color: #aaa; }
+
+  .check-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--border);
+    background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0; font-size: 14px; color: var(--muted);
+  }
+  .check-btn:hover { border-color: var(--legs); color: var(--legs); }
+  .check-btn.done { background: var(--legs); border-color: var(--legs); color: #fff; }
+
+  /* HISTORY */
+  .history-header { margin-bottom: 1.5rem; }
+  .history-title { font-family: 'Bebas Neue', sans-serif; font-size: 40px; color: var(--text); margin-bottom: 0.25rem; }
+  .history-title span { color: var(--pull); }
+  .history-sub { font-size: 13px; color: var(--muted); }
+
+  .history-empty { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .history-empty-icon { font-size: 36px; margin-bottom: 0.75rem; opacity: 0.4; }
+
+  .history-filter { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .filter-btn {
+    padding: 5px 12px; border-radius: 20px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--muted2); color: var(--text); }
+  .filter-btn.active { background: var(--pull); border-color: var(--pull); color: #fff; }
+
+  .history-group { margin-bottom: 1.5rem; }
+  .history-date {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+  }
+  .history-entry {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 6px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .history-ex-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .history-ex-day { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 1px; }
+  .history-weight { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 0.04em; }
+  .history-weight.push-color { color: var(--push); }
+  .history-weight.pull-color { color: var(--pull); }
+  .history-weight.legs-color { color: var(--legs); }
+  .history-weight-lbl { font-size: 10px; color: var(--muted); text-align: right; margin-top: -2px; }
+
+  .clear-btn {
+    display: block; margin: 1rem auto 0;
+    padding: 8px 20px; border-radius: 8px; border: 1px solid var(--border);
+    background: none; color: var(--muted); font-size: 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .clear-btn:hover { border-color: var(--push); color: var(--push); }
+
+  .footer { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted2); display: flex; justify-content: space-between; }
+
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--legs); color: #fff;
+    padding: 10px 20px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    opacity: 0; transition: all 0.3s; pointer-events: none; z-index: 999; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <button class="nav-btn active" data-view="workout">Workout</button>
+  <button class="nav-btn" data-view="history">History</button>
+</nav>
+
+<div id="view-workout" class="view active">
+  <div class="masthead">
+    <p class="masthead-eyebrow">Andrew Keller's Program</p>
+    <h1 class="masthead-title">THE<br><span>GAUNTLET</span></h1>
+    <p class="masthead-sub">Greek God status awaits. Zero excuses accepted.</p>
+  </div>
+
+  <div class="disclaimer">
+    <strong>Every set is taken to failure.</strong> If rep 10 felt easy, you went too light. Increase the weight and run it back.
+  </div>
+
+  <div class="day-tabs">
+    <button class="day-tab active-push" data-day="push">Push</button>
+    <button class="day-tab" data-day="pull">Pull</button>
+    <button class="day-tab" data-day="legs">Legs</button>
+  </div>
+
+  <!-- PUSH DAY -->
+  <div id="push" class="day-panel active">
+    <div class="day-header">
+      <span class="day-name push">Push Day</span>
+      <span class="day-progress" id="push-progress">0 / 6 done</span>
+    </div>
+    <div class="prog-track push"><div class="prog-fill" id="push-fill"></div></div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">1</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Chest</p>
+          <p class="ex-name">Smith Machine Incline Press</p>
+          <p class="ex-note">Set bench to 30-45 degrees. Lower bar to upper chest, full press to lockout.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Smith Machine Incline Press" data-day="push">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Smith Machine Incline Press" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Smith-Machine-Incline-Press"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">2</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Shoulders</p>
+          <p class="ex-name">Seated DB Shoulder Press</p>
+          <p class="ex-note">Back supported. Press directly overhead - do not flare the elbows out wide.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Each DB</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Seated DB Shoulder Press" data-day="push">
+          <span class="weight-unit-lbl">lbs each</span>
+        </div>
+        <button class="log-btn" data-ex="Seated DB Shoulder Press" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Seated-DB-Shoulder-Press"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">3</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Chest</p>
+          <p class="ex-name">Horizontal Machine Chest Press</p>
+          <p class="ex-note">Squeeze hard at full extension. Control the return - do not let the stack crash.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Horizontal Machine Chest Press" data-day="push">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Horizontal Machine Chest Press" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Horizontal-Machine-Chest-Press"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">4</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Triceps</p>
+          <p class="ex-name">Standing Tricep Pushdown</p>
+          <p class="ex-note">Use the straight bar. Elbows pinned to your sides - only forearms move.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Standing Tricep Pushdown" data-day="push">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Standing Tricep Pushdown" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Standing-Tricep-Pushdown"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">5</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Shoulders</p>
+          <p class="ex-name">Standing Cable Lateral Raise</p>
+          <p class="ex-note">Lead with the elbow, not the wrist. No shrugging - traps stay down.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="2.5" data-ex="Standing Cable Lateral Raise" data-day="push">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Standing Cable Lateral Raise" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Standing-Cable-Lateral-Raise"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num push-num">6</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Triceps</p>
+          <p class="ex-name">Overhead Tricep Push</p>
+          <p class="ex-note">Arms fully extended overhead. Lower slowly behind your head, full range of motion.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="push">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Overhead Tricep Push" data-day="push">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Overhead Tricep Push" data-day="push">Log</button>
+      </div>
+      <div class="last-logged" id="last-Overhead-Tricep-Push"></div>
+    </div>
+  </div>
+
+  <!-- PULL DAY -->
+  <div id="pull" class="day-panel">
+    <div class="day-header">
+      <span class="day-name pull">Pull Day</span>
+      <span class="day-progress" id="pull-progress">0 / 5 done</span>
+    </div>
+    <div class="prog-track pull"><div class="prog-fill" id="pull-fill"></div></div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num pull-num">1</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Back / Lats</p>
+          <p class="ex-name">Lat Pulldown</p>
+          <p class="ex-note">Wide grip. Pull bar to upper chest, lean back slightly. Squeeze lats at the bottom.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="pull">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Lat Pulldown" data-day="pull">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Lat Pulldown" data-day="pull">Log</button>
+      </div>
+      <div class="last-logged" id="last-Lat-Pulldown"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num pull-num">2</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Biceps</p>
+          <p class="ex-name">Seated Incline DB Curls</p>
+          <p class="ex-note">Set bench to 60 degrees. Arms hang fully extended. This stretch is the whole point.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="pull">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Each DB</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="2.5" data-ex="Seated Incline DB Curls" data-day="pull">
+          <span class="weight-unit-lbl">lbs each</span>
+        </div>
+        <button class="log-btn" data-ex="Seated Incline DB Curls" data-day="pull">Log</button>
+      </div>
+      <div class="last-logged" id="last-Seated-Incline-DB-Curls"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num pull-num">3</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Back</p>
+          <p class="ex-name">Chest-Supported Row</p>
+          <p class="ex-note">Chest pad eliminates cheating. Drive elbows back, squeeze shoulder blades at the top.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="pull">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Chest-Supported Row" data-day="pull">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Chest-Supported Row" data-day="pull">Log</button>
+      </div>
+      <div class="last-logged" id="last-Chest-Supported-Row"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num pull-num">4</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Biceps</p>
+          <p class="ex-name">Alternating Hammer Curls</p>
+          <p class="ex-note">Neutral grip. No body English - stand tall, curl one arm at a time.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="pull">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Each DB</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="2.5" data-ex="Alternating Hammer Curls" data-day="pull">
+          <span class="weight-unit-lbl">lbs each</span>
+        </div>
+        <button class="log-btn" data-ex="Alternating Hammer Curls" data-day="pull">Log</button>
+      </div>
+      <div class="last-logged" id="last-Alternating-Hammer-Curls"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num pull-num">5</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Traps</p>
+          <p class="ex-name">Smith Machine Shrugs</p>
+          <p class="ex-note">Go heavy. Shrug straight up, hold one second at the top. No rolling.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="pull">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="10" data-ex="Smith Machine Shrugs" data-day="pull">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Smith Machine Shrugs" data-day="pull">Log</button>
+      </div>
+      <div class="last-logged" id="last-Smith-Machine-Shrugs"></div>
+    </div>
+  </div>
+
+  <!-- LEGS DAY -->
+  <div id="legs" class="day-panel">
+    <div class="day-header">
+      <span class="day-name legs">Leg Day</span>
+      <span class="day-progress" id="legs-progress">0 / 5 done</span>
+    </div>
+    <div class="prog-track legs"><div class="prog-fill" id="legs-fill"></div></div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num legs-num">1</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Quads / Glutes</p>
+          <p class="ex-name">Smith Machine Squats</p>
+          <p class="ex-note">Feet slightly forward of the bar. Hit parallel or below - no quarter reps.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="legs">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="10" data-ex="Smith Machine Squats" data-day="legs">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Smith Machine Squats" data-day="legs">Log</button>
+      </div>
+      <div class="last-logged" id="last-Smith-Machine-Squats"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num legs-num">2</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Hamstrings / Lower Back</p>
+          <p class="ex-name">Smith Machine Good Mornings</p>
+          <p class="ex-note">Bar across upper traps. Hinge at the hips - soft knee bend, flat back.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="legs">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Smith Machine Good Mornings" data-day="legs">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Smith Machine Good Mornings" data-day="legs">Log</button>
+      </div>
+      <div class="last-logged" id="last-Smith-Machine-Good-Mornings"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num legs-num">3</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Quads</p>
+          <p class="ex-name">Quad Extensions</p>
+          <p class="ex-note">Full lockout at the top. Slow 2-second return. Quads on fire by rep 7.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="legs">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Quad Extensions" data-day="legs">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Quad Extensions" data-day="legs">Log</button>
+      </div>
+      <div class="last-logged" id="last-Quad-Extensions"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num legs-num">4</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Hamstrings</p>
+          <p class="ex-name">Seated Leg Curl</p>
+          <p class="ex-note">Full range - extend all the way out, curl all the way in. No jerking.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="legs">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="5" data-ex="Seated Leg Curl" data-day="legs">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Seated Leg Curl" data-day="legs">Log</button>
+      </div>
+      <div class="last-logged" id="last-Seated-Leg-Curl"></div>
+    </div>
+
+    <div class="exercise-card">
+      <div class="card-top">
+        <div class="ex-num legs-num">5</div>
+        <div class="ex-body">
+          <p class="ex-muscle">Calves</p>
+          <p class="ex-name">Standing Calf Raise</p>
+          <p class="ex-note">Full stretch at the bottom, full rise at the top. Calves respond to range - do not bounce.</p>
+          <div><span class="badge">3 x 10 to failure</span></div>
+        </div>
+        <button class="check-btn" data-day="legs">+</button>
+      </div>
+      <div class="card-actions">
+        <span class="weight-label">Weight</span>
+        <div class="weight-input-wrap">
+          <input type="number" class="weight-input" placeholder="0" min="0" step="10" data-ex="Standing Calf Raise" data-day="legs">
+          <span class="weight-unit-lbl">lbs</span>
+        </div>
+        <button class="log-btn" data-ex="Standing Calf Raise" data-day="legs">Log</button>
+      </div>
+      <div class="last-logged" id="last-Standing-Calf-Raise"></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>The Gauntlet</span>
+    <span>3 days &middot; 16 exercises &middot; 0 excuses</span>
+  </div>
+</div>
+
+<!-- HISTORY VIEW -->
+<div id="view-history" class="view">
+  <div class="history-header">
+    <div class="history-title">LIFT <span>HISTORY</span></div>
+    <p class="history-sub">Every set. Every date. Every PR.</p>
+  </div>
+  <div class="history-filter" id="history-filter">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="push">Push</button>
+    <button class="filter-btn" data-filter="pull">Pull</button>
+    <button class="filter-btn" data-filter="legs">Legs</button>
+  </div>
+  <div id="history-list"></div>
+  <button class="clear-btn" id="clear-history">Clear all history</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // Map exercise name to a slug id for DOM lookups
+  function toSlug(name) {
+    return name.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9\-]/g, '');
+  }
+
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem('gauntlet-history') || '[]'); } catch(e) { return []; }
+  }
+  function saveHistory(h) { localStorage.setItem('gauntlet-history', JSON.stringify(h)); }
+
+  function logEntry(exName, day, weight) {
+    var h = getHistory();
+    h.unshift({ ex: exName, day: day, weight: weight, date: new Date().toISOString() });
+    saveHistory(h);
+  }
+
+  function getLastForEx(exName) {
+    var h = getHistory();
+    return h.find(function(e) { return e.ex === exName; }) || null;
+  }
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function() { t.classList.remove('show'); }, 2200);
+  }
+
+  function renderLastLogged(exName) {
+    var slug = toSlug(exName);
+    var el = document.getElementById('last-' + slug);
+    if (!el) return;
+    var last = getLastForEx(exName);
+    if (!last) { el.innerHTML = ''; return; }
+    var d = new Date(last.date);
+    var dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    el.innerHTML = '<span>Last logged:</span> <strong>' + last.weight + ' lbs</strong>&nbsp;&nbsp;<span>' + dateStr + '</span>';
+  }
+
+  function renderAllLastLogged() {
+    document.querySelectorAll('.log-btn').forEach(function(btn) {
+      renderLastLogged(btn.getAttribute('data-ex'));
+    });
+  }
+
+  function renderHistory(filter) {
+    var h = getHistory();
+    var list = document.getElementById('history-list');
+    if (filter && filter !== 'all') {
+      h = h.filter(function(e) { return e.day === filter; });
+    }
+    if (h.length === 0) {
+      list.innerHTML = '<div class="history-empty"><div class="history-empty-icon">+</div>No logs yet.<br>Enter a weight and hit Log on any exercise.</div>';
+      return;
+    }
+    var groups = {};
+    var groupOrder = [];
+    h.forEach(function(e) {
+      var d = new Date(e.date);
+      var key = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
+      groups[key].push(e);
+    });
+    var html = '';
+    groupOrder.forEach(function(dateKey) {
+      html += '<div class="history-group"><div class="history-date">' + dateKey + '</div>';
+      groups[dateKey].forEach(function(e) {
+        var colorClass = e.day + '-color';
+        var dayLabel = e.day.charAt(0).toUpperCase() + e.day.slice(1) + ' Day';
+        html += '<div class="history-entry">';
+        html += '<div><div class="history-ex-name">' + e.ex + '</div><div class="history-ex-day">' + dayLabel + '</div></div>';
+        html += '<div style="text-align:right"><div class="history-weight ' + colorClass + '">' + e.weight + '</div><div class="history-weight-lbl">lbs</div></div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    });
+    list.innerHTML = html;
+  }
+
+  var totals = { push: 6, pull: 5, legs: 5 };
+  var counts = { push: 0, pull: 0, legs: 0 };
+  var activeFilter = 'all';
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Nav tabs
+    document.querySelectorAll('.nav-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById('view-' + btn.getAttribute('data-view')).classList.add('active');
+        if (btn.getAttribute('data-view') === 'history') renderHistory(activeFilter);
+      });
+    });
+
+    // Day tabs
+    document.querySelectorAll('.day-tab').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var day = btn.getAttribute('data-day');
+        document.querySelectorAll('.day-panel').forEach(function(p) { p.classList.remove('active'); });
+        document.querySelectorAll('.day-tab').forEach(function(t) { t.classList.remove('active-push','active-pull','active-legs'); });
+        document.getElementById(day).classList.add('active');
+        btn.classList.add('active-' + day);
+      });
+    });
+
+    // Check buttons
+    document.querySelectorAll('.check-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var day = btn.getAttribute('data-day');
+        var card = btn.closest('.exercise-card');
+        var isDone = card.classList.toggle('done');
+        btn.classList.toggle('done', isDone);
+        btn.textContent = isDone ? '✓' : '+';
+        counts[day] += isDone ? 1 : -1;
+        var pct = Math.round((counts[day] / totals[day]) * 100);
+        document.getElementById(day + '-fill').style.width = pct + '%';
+        document.getElementById(day + '-progress').textContent = counts[day] + ' / ' + totals[day] + ' done';
+      });
+    });
+
+    // Log buttons
+    document.querySelectorAll('.log-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var exName = btn.getAttribute('data-ex');
+        var day = btn.getAttribute('data-day');
+        var input = btn.closest('.card-actions').querySelector('.weight-input');
+        var weight = parseFloat(input.value);
+        if (!weight || weight <= 0) { showToast('Enter a weight first'); return; }
+        logEntry(exName, day, weight);
+        renderLastLogged(exName);
+        btn.textContent = 'Logged!';
+        btn.classList.add('logged');
+        showToast(weight + ' lbs logged');
+        setTimeout(function() { btn.textContent = 'Log'; btn.classList.remove('logged'); }, 2000);
+      });
+    });
+
+    // History filters
+    document.querySelectorAll('.filter-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        activeFilter = btn.getAttribute('data-filter');
+        renderHistory(activeFilter);
+      });
+    });
+
+    // Clear history
+    document.getElementById('clear-history').addEventListener('click', function() {
+      if (confirm('Clear all lift history? This cannot be undone.')) {
+        saveHistory([]);
+        renderHistory(activeFilter);
+        renderAllLastLogged();
+        showToast('History cleared');
+      }
+    });
+
+    renderAllLastLogged();
+  });
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function() {});
+  }
+</script>
+</body>
+</html>
